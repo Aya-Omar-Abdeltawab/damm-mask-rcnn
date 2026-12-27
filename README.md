@@ -6,6 +6,8 @@ A PyTorch/torchvision implementation of the paper
 
 Neuroscience labs film mice to study behaviour and brain disorders. The paper trains one Mask R-CNN on a varied set of mouse images, so that it works on new cages and cameras without extra training (zero-shot) or with only a few labelled images (few-shot). SORT then links the detections into tracks.
 
+![Zero-shot examples](results/figures/examples.png)
+
 ## What is implemented
 
 | Stage | Paper | File |
@@ -18,16 +20,29 @@ Neuroscience labs film mice to study behaviour and brain disorders. The paper tr
 
 The model, training loop, evaluation and SORT are written for this project. The dataset and the comparison weights come from the authors.
 
-## Results so far
+## Results
 
-Our Mask R-CNN after 1,500 iterations, on the 500 held-out AER test images:
+Mask AP75 of our Mask R-CNN. "Paper" is the value reported by the authors. The test splits are not identical, so read the comparison as approximate.
 
-| | Box AP75 | Mask AP75 |
+| Experiment | This project | Paper |
 |---|---|---|
-| This project | 88.0 | 89.0 |
-| Paper (10,000 iterations) | - | 92.1 |
+| AER test set (500 images) | 89.0 | 92.1 |
+| Black mice in a home cage, 0 → 50 images | 85.7 → 89.0 | 85.6 → about 90 |
+| White mice in a home cage, 0 → 50 images | 61.5 → 67.8 | 71.7 → 79.7 |
+| Complex enriched apparatus, 0 → 50 images | 43.2 → 45.4 | 58.1 → 63.2 |
+| Rat in an operant chamber, 0 → 50 images | 20.6 → 82.1 | 26.9 without fine-tuning |
+| Challenge setups with white mice, 0 → 20 images | 72.0 → 93.2 | 75.7 → 91 |
+| Challenge setups with black mice, 0 → 20 images | 67.6 → 88.6 | 62 → 88.9 |
 
-The few-shot and tracking results are being computed and will be added here.
+![Challenge setups](results/figures/few_shot_challenge.png)
+
+Zero-shot tracking with SORT reaches TA50 of 88.5 to 100 on the six single-mouse videos and 54.1 on the rat video. MOTA is 79.1 to 96.2 on four of the five videos with several mice, and 37.7 on the infrared video, where tubes hide the animals. All numbers, including the comparison with the authors' weights, are in [`results/summary.md`](results/summary.md).
+
+What did not work well:
+
+- **Tiny animals:** in `pennington_maze` the mouse is only about 10 pixels long. The model finds it (AP50 is 76.8 without fine-tuning) but its outline is not precise enough for AP75 (0.2, and 12.8 after 20 images).
+- **Complex apparatus and white mice:** scores are clearly below the paper, and more images help little. The shorter training is a likely reason, but this was not tested.
+- **False positives:** in one sample image a white bottle is detected as a mouse.
 
 ## Live demo
 

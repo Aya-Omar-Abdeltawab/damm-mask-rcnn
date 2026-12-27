@@ -34,7 +34,8 @@ def table(runs, metric):
         out[name] = {}
         for shots in sorted({r["shots"] for r in rows}):
             values = [r[metric] for r in rows if r["shots"] == shots]
-            out[name][shots] = (np.mean(values), np.std(values))
+            # One split has no spread, so its deviation is left out.
+            out[name][shots] = (np.mean(values), np.std(values) if len(values) > 1 else None)
     return out
 
 
@@ -43,7 +44,8 @@ def markdown(data, title):
     lines = [f"### {title}", "", "| Setup | " + " | ".join(f"{s}-shot" for s in shots) + " |",
              "|---|" + "---|" * len(shots)]
     for name, v in data.items():
-        cells = [f"{v[s][0]:.1f} ± {v[s][1]:.1f}" if s in v else "-" for s in shots]
+        cells = ["-" if s not in v else f"{v[s][0]:.1f}" if v[s][1] is None
+                 else f"{v[s][0]:.1f} ± {v[s][1]:.1f}" for s in shots]
         lines.append(f"| {short(name)} | " + " | ".join(cells) + " |")
     means = [np.mean([v[s][0] for v in data.values() if s in v]) for s in shots]
     lines.append("| **Mean** | " + " | ".join(f"**{m:.1f}**" for m in means) + " |")
@@ -57,12 +59,15 @@ def bars(data, title, ylabel, path):
     for i, s in enumerate(shots):
         mean = [v.get(s, (np.nan, 0))[0] for v in data.values()]
         std = [v.get(s, (np.nan, 0))[1] for v in data.values()]
+        std = None if None in std else std
         ax.bar(x + (i - (len(shots) - 1) / 2) * width, mean, width, yerr=std, capsize=2,
                color=SHADES[i % 3], label=f"{s}-shot")
     ax.set_xticks(x, [short(n) for n in data], rotation=30, ha="right")
-    ax.set(ylabel=ylabel, title=title, ylim=(0, 105))
+    ax.set(ylabel=ylabel, ylim=(0, 105))
+    ax.set_title(title, loc="left", fontsize=11)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, ncol=len(shots), loc="upper left", bbox_to_anchor=(0, -0.32))
+    ax.legend(frameon=False, ncol=len(shots), loc="lower right", bbox_to_anchor=(1, 0.99),
+              fontsize=9, handlelength=1.2, columnspacing=1)
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
