@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+data/
+weights/*
+!weights/mask_rcnn_mouse.pth
+results/videos/
+*.log
