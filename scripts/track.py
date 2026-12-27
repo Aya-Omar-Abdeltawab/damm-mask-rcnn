@@ -32,11 +32,14 @@ def read_truth(folder):
 
 @torch.inference_mode()
 def track_video(model, path, device, animals, threshold=0.5, max_age=25, min_hits=1,
-                iou=0.1, out=None, max_frames=None):
+                iou=0.1, out=None, max_frames=None, progress=None):
     """Return {frame: [(track id, box)]} and the processing speed in frames/s."""
     capture = cv2.VideoCapture(str(path))
     tracker = Sort(max_age, min_hits, iou, max_tracks=animals)
     tracks, writer, n, start = {}, None, 0, time.time()
+    total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT)) or 1
+    if max_frames is not None:
+        total = min(total, max_frames)
     while max_frames is None or n < max_frames:
         ok, frame = capture.read()
         if not ok:
@@ -59,10 +62,13 @@ def track_video(model, path, device, animals, threshold=0.5, max_age=25, min_hit
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
             if writer is None:
                 fps = capture.get(cv2.CAP_PROP_FPS) or 25
-                writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), fps,
+                codec = "VP80" if str(out).endswith(".webm") else "mp4v"
+                writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*codec), fps,
                                          frame.shape[1::-1])
             writer.write(frame)
         n += 1
+        if progress is not None:
+            progress(min(1.0, n / total))
     capture.release()
     if writer is not None:
         writer.release()

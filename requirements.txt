@@ -5,4 +5,5 @@ opencv-python
 pycocotools
 scipy
 matplotlib
+gradio>=6
 pytest

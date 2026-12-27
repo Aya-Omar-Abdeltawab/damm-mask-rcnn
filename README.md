@@ -20,6 +20,18 @@ The model, training loop, evaluation and SORT are written for this project. The 
 
 Results are being computed and will be added here.
 
+## Live demo
+
+On Windows, double-click `run_demo.bat`. The first run installs the packages (about 3 GB), so do it once before presenting. On other systems:
+
+```bash
+pip install -r requirements.txt
+python scripts/download.py --only weights
+python demo.py
+```
+
+The demo opens at http://127.0.0.1:7860 and runs on your own computer. The **Image** tab finds the mice in a picture. The **Video** tab tracks them and draws their paths. Samples are in [`samples/`](samples), taken from the authors' dataset (CC BY 4.0, images resized). It uses our Mask R-CNN if `weights/mask_rcnn_mouse.pth` exists, and otherwise the authors' box-only weights.
+
 ## Run it
 
 ```bash
