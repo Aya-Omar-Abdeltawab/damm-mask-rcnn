@@ -16,11 +16,26 @@ Neuroscience labs film mice to study behaviour and brain disorders. The paper tr
 | Pretraining on the AER set (1,503 / 200 / 500 images) | yes | [`scripts/pretrain.py`](scripts/pretrain.py) |
 | Zero-shot and few-shot evaluation, AP75 | yes | [`scripts/few_shot.py`](scripts/few_shot.py) |
 | SORT tracking, TA50 and MOTA50 | yes | [`damm/sort.py`](damm/sort.py), [`scripts/track.py`](scripts/track.py) |
+| The paper's own training settings | yes | [`damm/paper.py`](damm/paper.py), `pretrain.py --paper` |
 | Authors' released weights without Detectron2 | - | `load_released_damm` in [`damm/model.py`](damm/model.py) |
 
 The model, training loop, evaluation and SORT are written for this project. The dataset and the comparison weights come from the authors.
 
 ## Results
+
+### Two versions of the model
+
+| | Short training | Paper settings | Paper |
+|---|---|---|---|
+| Starting weights | COCO | LVIS | LVIS |
+| Iterations x batch size | 1,500 x 4 | 10,000 x 8 | 10,000 x 8 |
+| Learning rate | 0.005, with decay | 0.001 | 0.001 |
+| Mask AP75, AER validation (200 images) | 92.1 | 89.6 | - |
+| **Mask AP75, AER test (500 images)** | **89.0** | **87.5** | **92.1** |
+
+Training as long as the paper did not raise the test score. On samples of the data, the long run scores 100.0 on training images and 87.0 on test images, against 97.4 and 91.7 for the short run, which points to overfitting. The other tables below use the short-training model. Fine-tuning with the paper's protocol (five random splits) is not finished yet.
+
+### Short-training model
 
 Mask AP75 of our Mask R-CNN. "Paper" is the value reported by the authors. The test splits are not identical, so read the comparison as approximate.
 
@@ -41,7 +56,7 @@ Zero-shot tracking with SORT reaches TA50 of 88.5 to 100 on the six single-mouse
 What did not work well:
 
 - **Tiny animals:** in `pennington_maze` the mouse is only about 10 pixels long. The model finds it (AP50 is 76.8 without fine-tuning) but its outline is not precise enough for AP75 (0.2, and 12.8 after 20 images).
-- **Complex apparatus and white mice:** scores are clearly below the paper, and more images help little. The shorter training is a likely reason, but this was not tested.
+- **Complex apparatus and white mice:** scores are clearly below the paper, and more images help little. The reason is not known.
 - **False positives:** in one sample image a white bottle is detected as a mouse.
 
 ## Live demo
@@ -54,7 +69,7 @@ python scripts/download.py --only weights
 python demo.py
 ```
 
-The demo opens at http://127.0.0.1:7860 and runs on your own computer. The **Image** tab finds the mice in a picture. The **Video** tab tracks them and draws their paths. Samples are in [`samples/`](samples), taken from the authors' dataset (CC BY 4.0, images resized). It uses our Mask R-CNN if `weights/mask_rcnn_mouse.pth` exists, and otherwise the authors' box-only weights.
+The demo opens at http://127.0.0.1:7860 and runs on your own computer. The **Image** tab finds the mice in a picture. The **Video** tab tracks them and draws their paths. Samples are in [`samples/`](samples), taken from the authors' dataset (CC BY 4.0, images resized). The **Model** menu switches between our two models and, if downloaded, the authors' box-only weights. Add `--cpu` to run without a GPU (slow for video).
 
 ## Run it
 
@@ -68,7 +83,14 @@ python scripts/make_figures.py
 python -m pytest
 ```
 
-The trained model is included as `weights/mask_rcnn_mouse.pth`, so pretraining can be skipped. To track your own video:
+To train with the paper's settings (about 4 hours on an 8 GB RTX 5060 laptop GPU; an interrupted run continues where it stopped):
+
+```bash
+python scripts/download.py --only lvis
+python scripts/pretrain.py --paper
+```
+
+Both trained models are included (`weights/mask_rcnn_mouse.pth` and `weights/mask_rcnn_mouse_paper.pth`), so pretraining can be skipped. To track your own video:
 
 ```bash
 python scripts/track.py --video my_video.mp4 --animals 2 --render results/videos
@@ -80,12 +102,14 @@ On Windows, keep the virtual environment in a short path. PyTorch's CUDA librari
 
 ## Differences from the paper
 
+The first two points apply to the short-training model only. The model trained with `--paper` uses the paper's settings, with the details the paper leaves out taken from the authors' published `DAMM_config.yaml`. It is written in torchvision instead of Detectron2, and each batch of 8 is processed as 2 x 4 images to fit in GPU memory.
+
 - **Starting weights:** COCO instead of LVIS, because torchvision provides COCO weights.
 - **Shorter training:** 1,500 iterations with batch size 4 instead of 10,000 with batch size 8. Few-shot fine-tuning uses 100 iterations with batch size 2 instead of 500, and 3 random splits instead of 5 (1 split for the challenge setups).
 - **Learning rate:** the paper states 0.1 for fine-tuning, while the authors' code uses 0.001. This project uses 0.005 for pretraining and 0.0025 for fine-tuning.
-- **Released weights:** the public DAMM checkpoint has `MASK_ON: false`. It predicts boxes only, so it can be compared on box AP but not on the mask AP reported in the paper. It was also trained on the full AER set, including the images used here for testing, so it is not evaluated on that set.
+- **Released weights:** the public DAMM checkpoint has `MASK_ON: false`. It predicts boxes only, so it can be compared on box AP but not on the mask AP reported in the paper. It may have been trained on images used here for testing, so it is not evaluated on the AER set.
 - **Data:** 6 images of the AER set and 2 of `trimice_dlc` are listed in the metadata but missing from the public archive. Repeated entries are used once.
-- **Test splits:** the paper's random splits are not published, so the scores are not measured on identical images.
+- **Test splits:** the paper's random splits are not published (the authors' repository, its history, the dataset and their notebooks were checked), so the scores are not measured on identical images.
 
 ## Data and credits
 

@@ -131,5 +131,21 @@ def load_released_damm(path, min_size=800, max_size=1333):
     return model
 
 
+def half_precision(state):
+    """Store weights as 16-bit floats, except tensors with values too large for them.
+
+    Detectron2 models work on 0-255 images, so the first running variance exceeds
+    65504 and would silently become infinite.
+    """
+    out = {}
+    for name, value in state.items():
+        small = value.half() if value.is_floating_point() else value
+        out[name] = small if torch.isfinite(small).all() else value
+    return out
+
+
 def load_model(path, kind="mask", **kwargs):
+    if kind == "paper":
+        from .paper import load_paper_model
+        return load_paper_model(path)
     return load_released_damm(path, **kwargs) if kind == "released" else load_mask_rcnn(path, **kwargs)

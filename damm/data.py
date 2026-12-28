@@ -97,10 +97,10 @@ def to_tensor(image):
 class MouseDataset(Dataset):
     """Images and targets in the format expected by torchvision detectors."""
 
-    def __init__(self, records, train=False, max_side=1333, cache=False):
+    def __init__(self, records, train=False, max_side=1333, cache=False, jitter=True):
         self.records, self.train, self.max_side = records, train, max_side
         self.cache = {} if cache else None  # keep decoded images of small datasets
-        self.jitter = ColorJitter(0.2, 0.2, 0.2, 0.02)
+        self.jitter = ColorJitter(0.2, 0.2, 0.2, 0.02) if jitter else (lambda image: image)
 
     def __len__(self):
         return len(self.records)

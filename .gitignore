@@ -5,5 +5,6 @@ __pycache__/
 data/
 weights/*
 !weights/mask_rcnn_mouse.pth
+!weights/mask_rcnn_mouse_paper.pth
 results/videos/
 *.log

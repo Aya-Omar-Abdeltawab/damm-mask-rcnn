@@ -21,6 +21,9 @@ DRIVE = "https://drive.usercontent.google.com/download?export=download&confirm=t
 FILES = {
     "weights": [("DAMM_config.yaml", DRIVE + "1NLmbKcRGKp2dwLq8MrEgzStkbVFCI5kL"),
                 ("DAMM_weights.pth", DRIVE + "1h-mcRC8tFcr3zL88rPZqYeLxgdkOtt60")],
+    "lvis": [("lvis_mask_rcnn_r50.pkl",
+              "https://dl.fbaipublicfiles.com/detectron2/LVISv0.5-InstanceSegmentation/"
+              "mask_rcnn_R_50_FPN_1x/144219072/model_final_571f7c.pkl")],
     "detection": [("detection_datasets.zip", HF + "detection_datasets.zip")],
     "tracking": [("tracking_datasets.zip", HF + "tracking_datasets.zip")],
 }
@@ -99,7 +102,7 @@ def main():
     p.add_argument("--workers", type=int, default=12)
     args = p.parse_args()
     for group in args.only:
-        folder = args.weights_dir if group == "weights" else args.data_dir
+        folder = args.weights_dir if group in ("weights", "lvis") else args.data_dir
         folder.mkdir(parents=True, exist_ok=True)
         for name, url in FILES[group]:
             download(url, folder / name, args.workers)

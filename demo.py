@@ -1,8 +1,11 @@
 """Live demo: detect mice in an image or track them in a video, in the browser.
 
     python demo.py            # then open http://127.0.0.1:7860
+    python demo.py --cpu      # do not use the graphics card
+    python demo.py --share    # also create a temporary public link
 
-Everything runs on this computer; no files are uploaded to the internet.
+Everything runs on this computer. Without --share nothing is sent to the internet;
+with it, anyone who has the link can use the demo while this window stays open.
 """
 import os
 import sys
@@ -23,11 +26,14 @@ from damm.data import to_tensor
 from damm.model import load_model
 from track import COLORS, track_video
 
-MODELS = {"Our Mask R-CNN (boxes + masks)": ("mask", ROOT / "weights/mask_rcnn_mouse.pth"),
+MODELS = {"Our Mask R-CNN, paper settings (boxes + masks)":
+              ("paper", ROOT / "weights/mask_rcnn_mouse_paper.pth"),
+          "Our Mask R-CNN, short training (boxes + masks)":
+              ("mask", ROOT / "weights/mask_rcnn_mouse.pth"),
           "Released DAMM weights (boxes only)": ("released", ROOT / "weights/DAMM_weights.pth")}
 AVAILABLE = [name for name, (_, path) in MODELS.items() if path.exists()]
 SAMPLES = ROOT / "samples"
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = torch.device("cuda" if torch.cuda.is_available() and "--cpu" not in sys.argv else "cpu")
 loaded = {}
 
 
@@ -159,5 +165,6 @@ if __name__ == "__main__":
     get_model(AVAILABLE[0])
     detect(np.zeros((480, 640, 3), np.uint8), AVAILABLE[0], 0.5)  # warm up, so the first click is fast
     build().queue().launch(server_name="127.0.0.1", inbrowser="--no-browser" not in sys.argv,
+                           share="--share" in sys.argv,
                            theme=gr.themes.Soft(font=["Segoe UI", "Arial", "sans-serif"],
                                                 font_mono=["Consolas", "monospace"]))

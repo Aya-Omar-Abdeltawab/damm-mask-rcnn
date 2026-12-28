@@ -100,6 +100,7 @@ def main():
     p.add_argument("--results", type=Path, default=Path("results"))
     p.add_argument("--data", type=Path, default=Path("data/detection_datasets"))
     p.add_argument("--weights", type=Path, default=Path("weights/mask_rcnn_mouse.pth"))
+    p.add_argument("--model", choices=["mask", "paper"], default="mask")
     args = p.parse_args()
     figures = args.results / "figures"
     figures.mkdir(parents=True, exist_ok=True)
@@ -151,7 +152,7 @@ def main():
 
     if args.weights.exists():
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        model = load_model(args.weights).eval().to(device)
+        model = load_model(args.weights, args.model).eval().to(device)
         examples(model, args.data, (LES + PAES)[:12], device, figures / "examples.png")
         examples(model, args.data, CHALLENGE[::3], device, figures / "examples_challenge.png")
     print(f"wrote {args.results / 'summary.md'} and {figures}")

@@ -79,7 +79,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, default=Path("data/tracking_datasets"))
     p.add_argument("--weights", type=Path, default=Path("weights/mask_rcnn_mouse.pth"))
-    p.add_argument("--model", choices=["mask", "released"], default="mask")
+    p.add_argument("--model", choices=["mask", "released", "paper"], default="mask")
     p.add_argument("--video", type=Path, help="track one video of your own instead")
     p.add_argument("--animals", type=int, default=1, help="number of animals in --video")
     p.add_argument("--max-frames", type=int)

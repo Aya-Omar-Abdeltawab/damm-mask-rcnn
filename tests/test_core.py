@@ -89,3 +89,41 @@ def test_tracking_metrics():
     assert multi_object_accuracy(truth, swapped)["id_switches"] == 2
     one = {f: v[:1] for f, v in truth.items()}
     assert single_object_accuracy(one, {f: same[f] for f in range(5)}) == 50
+
+
+def test_paper_model_trains_with_accumulation_and_resumes(setup_folder, tmp_path):
+    from damm.paper import build_paper_model
+    from damm.train import set_seed, train
+    set_seed(0)
+    model = build_paper_model()
+    model.transform.min_size, model.transform.max_size = (96, 128), 160
+    frozen = model.backbone.body.conv1.weight.clone()
+    records, device = load_records(setup_folder), torch.device("cpu")
+    options = dict(batch_size=2, micro_batch=1, workers=1, paper=True, log_every=1)
+    history = []
+    train(model, records, device, 2, history=history, **options)
+    assert [h["step"] for h in history] == [1, 2]
+    assert torch.equal(frozen, model.backbone.body.conv1.weight)
+    out = model.eval()([torch.rand(3, 100, 120)])[0]
+    assert set(out) == {"boxes", "labels", "scores", "masks"}
+
+
+def test_checkpoint_continues(setup_folder, tmp_path):
+    from damm.train import train
+    file, history = tmp_path / "run.ckpt", []
+    model = torch.nn.Linear(1, 1)
+    model.forward = lambda images, targets: {"l": (model.weight ** 2).sum()}
+    records, device = load_records(setup_folder), torch.device("cpu")
+    train(model, records, device, 500, 1, warmup=100, log_every=250, history=history, checkpoint=file)
+    again = []
+    train(model, records, device, 750, 1, warmup=100, log_every=250, history=again, checkpoint=file)
+    assert [h["step"] for h in again] == [250, 500, 750]
+    assert again[-1]["lr"] == pytest.approx(0.005)
+
+
+def test_half_precision_keeps_large_values():
+    from damm.model import half_precision
+    state = {"big": torch.tensor([83614.7]), "small": torch.tensor([0.5]), "n": torch.tensor([3])}
+    out = half_precision(state)
+    assert out["big"].item() == state["big"].item()
+    assert out["small"].dtype == torch.float16 and out["n"].dtype == torch.int64
