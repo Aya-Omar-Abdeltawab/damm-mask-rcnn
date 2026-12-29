@@ -1,0 +1,118 @@
+[
+ {
+  "kind": "single",
+  "video": "epm_1",
+  "animals": 1,
+  "frames": 2407,
+  "fps": 14.6,
+  "TA50": 97.84
+ },
+ {
+  "kind": "single",
+  "video": "golden_mouse_open_field_social_familiarity_cd1_absent_01",
+  "animals": 1,
+  "frames": 1386,
+  "fps": 15.4,
+  "TA50": 100.0
+ },
+ {
+  "kind": "single",
+  "video": "mcdannald_rat_operant_chamber_conditioning_02",
+  "animals": 1,
+  "frames": 828,
+  "fps": 17.9,
+  "TA50": 50.85
+ },
+ {
+  "kind": "single",
+  "video": "oft_12",
+  "animals": 1,
+  "frames": 1083,
+  "fps": 14.7,
+  "TA50": 96.4
+ },
+ {
+  "kind": "single",
+  "video": "pennington_mouse_operant_chamber_exploration_02",
+  "animals": 1,
+  "frames": 1509,
+  "fps": 17.7,
+  "TA50": 91.92
+ },
+ {
+  "kind": "single",
+  "video": "single_spinach",
+  "animals": 1,
+  "frames": 1521,
+  "fps": 12.8,
+  "TA50": 80.41
+ },
+ {
+  "kind": "single",
+  "video": "smear_mouse_operant_chamber_olfactory_search_raw_01",
+  "animals": 1,
+  "frames": 145,
+  "fps": 13.7,
+  "TA50": 97.24
+ },
+ {
+  "kind": "multi",
+  "video": "golden_mouse_home_cage_social_72",
+  "animals": 2,
+  "frames": 1460,
+  "fps": 13.3,
+  "MOTA": 87.48,
+  "misses": 262,
+  "false_positives": 97,
+  "id_switches": 5,
+  "ground_truth": 2907
+ },
+ {
+  "kind": "multi",
+  "video": "golden_mouse_operant_chamber_social_self_admin_09",
+  "animals": 2,
+  "frames": 430,
+  "fps": 16.5,
+  "MOTA": 98.7,
+  "misses": 0,
+  "false_positives": 11,
+  "id_switches": 0,
+  "ground_truth": 849
+ },
+ {
+  "kind": "multi",
+  "video": "mouse024_task1_annotator1",
+  "animals": 2,
+  "frames": 1952,
+  "fps": 14.5,
+  "MOTA": 89.84,
+  "misses": 334,
+  "false_positives": 62,
+  "id_switches": 0,
+  "ground_truth": 3896
+ },
+ {
+  "kind": "multi",
+  "video": "multi_ir_lighting",
+  "animals": 2,
+  "frames": 365,
+  "fps": 15.6,
+  "MOTA": 23.56,
+  "misses": 445,
+  "false_positives": 108,
+  "id_switches": 5,
+  "ground_truth": 730
+ },
+ {
+  "kind": "multi",
+  "video": "top_white_iphone_3",
+  "animals": 3,
+  "frames": 174,
+  "fps": 12.2,
+  "MOTA": 91.36,
+  "misses": 41,
+  "false_positives": 4,
+  "id_switches": 0,
+  "ground_truth": 521
+ }
+]

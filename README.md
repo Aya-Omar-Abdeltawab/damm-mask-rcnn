@@ -33,19 +33,33 @@ The model, training loop, evaluation and SORT are written for this project. The 
 | Mask AP75, AER validation (200 images) | 92.1 | 89.6 | - |
 | **Mask AP75, AER test (500 images)** | **89.0** | **87.5** | **92.1** |
 
-Training as long as the paper did not raise the test score. On samples of the data, the long run scores 100.0 on training images and 87.0 on test images, against 97.4 and 91.7 for the short run, which points to overfitting. The other tables below use the short-training model. Fine-tuning with the paper's protocol (five random splits) is not finished yet.
+Training as long as the paper did not raise the test score. On samples of the data, the long run scores 100.0 on training images and 87.0 on test images, against 97.4 and 91.7 for the short run, which points to overfitting.
+
+### Paper-settings model
+
+Mask AP75. Fine-tuning uses 500 iterations with batch size 8. These scores come from **one** random split of 50 test images per setup, while the paper averages five, so differences of a few points are not meaningful.
+
+| Experiment | This project | Paper |
+|---|---|---|
+| Black mice in a home cage, 0 → 50 images | 68.2 → 82.0 | 85.6 → 90.9 |
+| White mice in a home cage, 0 → 50 images | 65.0 → 76.8 | 71.7 → 79.7 |
+| Complex enriched apparatus, 0 → 50 images | 38.2 → 57.9 | 58.1 → 63.2 |
+| Rat in an operant chamber, 0 → 50 images | 25.8 → 92.7 | 26.9 → 86.4 |
+| Challenge setups with white mice, 0 → 20 images | 81.1 → 92.7 | 75.7 → 91 |
+
+15 of the 18 challenge setups were run with this model. The three left out are `grate_black_actioncam`, `grate_brown_DSLR` and `grate_brown_actioncam`; the short-training model covers all 18. Zero-shot tracking reaches TA50 of 80.4 to 100 on the six single-mouse videos and 50.9 on the rat video, and MOTA of 87.5 to 98.7 on four of the five videos with several mice and 23.6 on the infrared video. All numbers and figures are in [`results/paper/`](results/paper/summary.md).
 
 ### Short-training model
 
-Mask AP75 of our Mask R-CNN. "Paper" is the value reported by the authors. The test splits are not identical, so read the comparison as approximate.
+Mask AP75, average of 3 random splits (1 for the challenge setups). "Paper" is the value reported by the authors. The test splits are not identical, so read the comparison as approximate.
 
 | Experiment | This project | Paper |
 |---|---|---|
 | AER test set (500 images) | 89.0 | 92.1 |
-| Black mice in a home cage, 0 → 50 images | 85.7 → 89.0 | 85.6 → about 90 |
+| Black mice in a home cage, 0 → 50 images | 85.7 → 89.0 | 85.6 → 90.9 |
 | White mice in a home cage, 0 → 50 images | 61.5 → 67.8 | 71.7 → 79.7 |
 | Complex enriched apparatus, 0 → 50 images | 43.2 → 45.4 | 58.1 → 63.2 |
-| Rat in an operant chamber, 0 → 50 images | 20.6 → 82.1 | 26.9 without fine-tuning |
+| Rat in an operant chamber, 0 → 50 images | 20.6 → 82.1 | 26.9 → 86.4 |
 | Challenge setups with white mice, 0 → 20 images | 72.0 → 93.2 | 75.7 → 91 |
 | Challenge setups with black mice, 0 → 20 images | 67.6 → 88.6 | 62 → 88.9 |
 
@@ -56,7 +70,8 @@ Zero-shot tracking with SORT reaches TA50 of 88.5 to 100 on the six single-mouse
 What did not work well:
 
 - **Tiny animals:** in `pennington_maze` the mouse is only about 10 pixels long. The model finds it (AP50 is 76.8 without fine-tuning) but its outline is not precise enough for AP75 (0.2, and 12.8 after 20 images).
-- **Complex apparatus and white mice:** scores are clearly below the paper, and more images help little. The reason is not known.
+- **Complex apparatus and white mice:** scores of the short-training model are clearly below the paper. The paper-settings model comes closer after fine-tuning.
+- **Black mice in a home cage:** the paper-settings model scores below both the short-training model and the paper.
 - **False positives:** in one sample image a white bottle is detected as a mouse.
 
 ## Live demo
@@ -100,13 +115,17 @@ python scripts/track.py --video my_video.mp4 --animals 2 --render results/videos
 
 On Windows, keep the virtual environment in a short path. PyTorch's CUDA libraries fail to load when the path is too long.
 
+## Versions used
+
+Python 3.12.10, PyTorch 2.9.1 (CUDA 12.8), torchvision 0.24.1, NumPy 2.5.5, OpenCV 5.1.0, pycocotools 2.0.11, SciPy 1.18.1, Matplotlib 3.11.2 and Gradio 6.34.0, on Windows 11 with an NVIDIA RTX 5060 laptop GPU (8 GB). The tests use pytest 9.2.0.
+
 ## Differences from the paper
 
-The first two points apply to the short-training model only. The model trained with `--paper` uses the paper's settings, with the details the paper leaves out taken from the authors' published `DAMM_config.yaml`. It is written in torchvision instead of Detectron2, and each batch of 8 is processed as 2 x 4 images to fit in GPU memory.
+The first two points apply to the short-training model only. The model trained with `--paper` uses the paper's settings, with one random split instead of five, and the details the paper leaves out taken from the authors' published `DAMM_config.yaml`. It is written in torchvision instead of Detectron2, and each batch of 8 is processed as 2 x 4 images to fit in GPU memory.
 
 - **Starting weights:** COCO instead of LVIS, because torchvision provides COCO weights.
 - **Shorter training:** 1,500 iterations with batch size 4 instead of 10,000 with batch size 8. Few-shot fine-tuning uses 100 iterations with batch size 2 instead of 500, and 3 random splits instead of 5 (1 split for the challenge setups).
-- **Learning rate:** the paper states 0.1 for fine-tuning, while the authors' code uses 0.001. This project uses 0.005 for pretraining and 0.0025 for fine-tuning.
+- **Learning rate:** the paper states 0.1 for fine-tuning, while the authors' code uses 0.001. We tried the paper's values (0.1, weight decay 0.01) once on the white-mouse setup: the loss became NaN at step 83. The paper-settings experiments therefore use the values from the authors' code (0.001 for both). This project uses 0.005 for pretraining and 0.0025 for fine-tuning.
 - **Released weights:** the public DAMM checkpoint has `MASK_ON: false`. It predicts boxes only, so it can be compared on box AP but not on the mask AP reported in the paper. It may have been trained on images used here for testing, so it is not evaluated on the AER set.
 - **Data:** 6 images of the AER set and 2 of `trimice_dlc` are listed in the metadata but missing from the public archive. Repeated entries are used once.
 - **Test splits:** the paper's random splits are not published (the authors' repository, its history, the dataset and their notebooks were checked), so the scores are not measured on identical images.

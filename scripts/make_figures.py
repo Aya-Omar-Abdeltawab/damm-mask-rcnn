@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from damm.data import CHALLENGE, LES, PAES, few_shot_split, load_records, read_image, to_tensor
 from damm.model import load_model
 
-SHADES = ["#b7d3f2", "#5b9bd5", "#1f4e8c"]
+SHADES = ["#b7d3f2", "#5b9bd5", "#1f4e8c", "#0b1f3a"]
 
 
 def short(name):
@@ -61,7 +61,7 @@ def bars(data, title, ylabel, path):
         std = [v.get(s, (np.nan, 0))[1] for v in data.values()]
         std = None if None in std else std
         ax.bar(x + (i - (len(shots) - 1) / 2) * width, mean, width, yerr=std, capsize=2,
-               color=SHADES[i % 3], label=f"{s}-shot")
+               color=SHADES[i % len(SHADES)], label=f"{s}-shot")
     ax.set_xticks(x, [short(n) for n in data], rotation=30, ha="right")
     ax.set(ylabel=ylabel, ylim=(0, 105))
     ax.set_title(title, loc="left", fontsize=11)
