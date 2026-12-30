@@ -16,6 +16,7 @@ Neuroscience labs film mice to study behaviour and brain disorders. The paper tr
 | Pretraining on the AER set (1,503 / 200 / 500 images) | yes | [`scripts/pretrain.py`](scripts/pretrain.py) |
 | Zero-shot and few-shot evaluation, AP75 | yes | [`scripts/few_shot.py`](scripts/few_shot.py) |
 | SORT tracking, TA50 and MOTA50 | yes | [`damm/sort.py`](damm/sort.py), [`scripts/track.py`](scripts/track.py) |
+| Few-shot fine-tuning for the demo, and 50-shot tracking on one video | partly | `scripts/finetune_*.py` |
 | The paper's own training settings | yes | [`damm/paper.py`](damm/paper.py), `pretrain.py --paper` |
 | Authors' released weights without Detectron2 | - | `load_released_damm` in [`damm/model.py`](damm/model.py) |
 
@@ -88,7 +89,18 @@ The short-training model, fine-tuned once for all places shown in the demo: 20 i
 | `grate_brown_DSLR` | 24.4 | 78.0 |
 | Infrared video, first half (MOTA) | 40.1 | 90.9 |
 
-Mixing in the original images is our addition, not part of the paper. Without it, a model fine-tuned on one place forgot others: after 50 frames of the infrared video it found none of the three mice in the `top_white_DSLR` sample. The model is only meant for these places. It is not in the repository; create it with `python scripts/finetune_all.py`. `finetune_demo.py` and `finetune_video.py` create the single-place models.
+Mixing in the original images is our addition, not part of the paper. The model is only meant for these places.
+
+### Fine-tuning on a single place, and forgetting
+
+Before the combined model we fine-tuned the short-training model on one place at a time, as the paper does:
+
+| Trained on | Tested on | Before | After | Script |
+|---|---|---|---|---|
+| 20 images of `top_white_DSLR` | 50 other images of the same setup, mask AP75 | 81.4 | 98.9 | [`finetune_demo.py`](scripts/finetune_demo.py) |
+| 50 frames of the infrared video, second half | First half of the same video, MOTA | 40.1 | 87.6 | [`finetune_video.py`](scripts/finetune_video.py) |
+
+Each model improved in its own place but got worse in others. After the infrared video, the model found none of the three mice in the `top_white_DSLR` sample; after `top_white_DSLR`, MOTA on the first 10 seconds of the operant chamber video fell from 96.4 to -5.6. This is why the demo uses the combined model. The first row uses a different random split from the table above, so the two starting scores differ. The training and test frames of the video show the same mice and cage, so its score is not directly comparable with the paper's 77.
 
 ## Live demo
 
@@ -100,7 +112,7 @@ python scripts/download.py --only weights
 python demo.py
 ```
 
-The demo opens at http://127.0.0.1:7860 and runs on your own computer. The **Image** tab finds the mice in a picture. The **Video** tab tracks them and draws their paths. Samples are in [`samples/`](samples), taken from the authors' dataset (CC BY 4.0, images resized). The **Model** menu switches between our two models and, if downloaded, the authors' box-only weights. Add `--cpu` to run without a GPU (slow for video).
+The demo opens at http://127.0.0.1:7860 and runs on your own computer. The **Image** tab finds the mice in a picture. The **Video** tab tracks them and draws their paths. Samples are in [`samples/`](samples), taken from the authors' dataset (CC BY 4.0, images resized). The **Model** menu switches between the few-shot model for these samples, our two general models and, if downloaded, the authors' box-only weights. For pictures from other places, use the short-training model. Add `--cpu` to run without a GPU (slow for video).
 
 ## Run it
 
@@ -121,7 +133,35 @@ python scripts/download.py --only lvis
 python scripts/pretrain.py --paper
 ```
 
-Both trained models are included (`weights/mask_rcnn_mouse.pth` and `weights/mask_rcnn_mouse_paper.pth`), so pretraining can be skipped. To track your own video:
+Commands for the other experiments. Runs already stored in a results file are skipped, so use a new `--out` file to repeat them:
+
+```bash
+# challenge setups, short training
+python scripts/few_shot.py --groups challenge --shots 0 20 --seeds 1 --iterations 100
+
+# paper settings: few-shot, tracking and figures
+PAPER="--model paper --weights weights/mask_rcnn_mouse_paper.pth"
+FEWSHOT="--iterations 500 --batch-size 8 --micro-batch 4 --lr 0.001 --seeds 1 --out results/paper/few_shot.json"
+python scripts/few_shot.py $PAPER $FEWSHOT --groups les paes --shots 0 20 50
+python scripts/few_shot.py $PAPER $FEWSHOT --groups challenge --shots 0 5 10 20
+python scripts/track.py $PAPER --out results/paper/tracking.json
+python scripts/make_figures.py $PAPER --results results/paper
+
+# authors' released weights (boxes only)
+RELEASED="--model released --weights weights/DAMM_weights.pth"
+python scripts/few_shot.py $RELEASED --shots 0 --seeds 3 --out results/few_shot_released.json
+python scripts/few_shot.py $RELEASED --groups challenge --shots 0 --seeds 1 --out results/few_shot_released.json
+python scripts/track.py $RELEASED --out results/tracking_released.json
+
+# fine-tuning for the demo
+python scripts/finetune_all.py
+python scripts/finetune_demo.py
+python scripts/finetune_video.py
+```
+
+The commands with variables are for Bash (Git Bash on Windows, or Colab).
+
+The three models used in the demo are included in `weights/`: `mask_rcnn_mouse.pth` (short training), `mask_rcnn_mouse_paper.pth` (paper settings) and `mask_rcnn_mouse_demo.pth` (few-shot), so training can be skipped. To track your own video:
 
 ```bash
 python scripts/track.py --video my_video.mp4 --animals 2 --render results/videos
