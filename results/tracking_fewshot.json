@@ -1,0 +1,19 @@
+{
+ "video": "multi_ir_lighting",
+ "train_images": 50,
+ "test_frames": 182,
+ "before": {
+  "MOTA": 40.10989010989011,
+  "misses": 159,
+  "false_positives": 59,
+  "id_switches": 0,
+  "ground_truth": 364
+ },
+ "after": {
+  "MOTA": 87.63736263736264,
+  "misses": 37,
+  "false_positives": 8,
+  "id_switches": 0,
+  "ground_truth": 364
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "training_images": 370,
+ "before": {
+  "lab_exparamental_setups/perfect_setup": 100.0,
+  "lab_exparamental_setups/black_multi_mice": 81.49,
+  "lab_exparamental_setups/colorful_multi_mice": 57.49,
+  "lab_exparamental_setups/light_dark_nest": 96.95,
+  "challenge_setups/top_white_DSLR": 76.4,
+  "challenge_setups/grate_brown_DSLR": 24.36,
+  "infrared video, first half (MOTA)": 40.11
+ },
+ "after": {
+  "lab_exparamental_setups/perfect_setup": 100.0,
+  "lab_exparamental_setups/black_multi_mice": 88.44,
+  "lab_exparamental_setups/colorful_multi_mice": 57.22,
+  "lab_exparamental_setups/light_dark_nest": 96.7,
+  "challenge_setups/top_white_DSLR": 97.85,
+  "challenge_setups/grate_brown_DSLR": 77.98,
+  "infrared video, first half (MOTA)": 90.93
+ }
+}

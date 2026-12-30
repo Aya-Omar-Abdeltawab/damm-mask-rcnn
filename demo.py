@@ -26,7 +26,9 @@ from damm.data import to_tensor
 from damm.model import load_model
 from track import COLORS, track_video
 
-MODELS = {"Our Mask R-CNN, paper settings (boxes + masks)":
+MODELS = {"Few-shot: + a few images of every demo place (boxes + masks)":
+              ("mask", ROOT / "weights/mask_rcnn_mouse_demo.pth"),
+          "Our Mask R-CNN, paper settings (boxes + masks)":
               ("paper", ROOT / "weights/mask_rcnn_mouse_paper.pth"),
           "Our Mask R-CNN, short training (boxes + masks)":
               ("mask", ROOT / "weights/mask_rcnn_mouse.pth"),
@@ -145,7 +147,7 @@ def build():
                         seconds = gr.Slider(1, 60, 10, step=1, label="Seconds to track")
                     go = gr.Button("Track", variant="primary")
                     gr.Examples([[str(p)] for p in sorted(SAMPLES.glob("*.mp4"))], [video],
-                                label="Sample video (2 mice, infrared light)")
+                                label="Sample videos (2 mice): infrared light (hard), operant chamber (easier)")
                 with gr.Column():
                     tracked = gr.Video(label="Tracked", height=420, autoplay=True)
                     video_info = gr.Markdown()

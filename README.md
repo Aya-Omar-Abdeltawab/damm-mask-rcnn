@@ -74,6 +74,22 @@ What did not work well:
 - **Black mice in a home cage:** the paper-settings model scores below both the short-training model and the paper.
 - **False positives:** in one sample image a white bottle is detected as a mouse.
 
+### Few-shot model used in the demo
+
+The short-training model, fine-tuned once for all places shown in the demo: 20 images of each of the six sample setups, 50 frames from the second half of the infrared video, and 200 images of the original training set. Mask AP75 on 50 held-out images per setup (one split):
+
+| Setup | Before | After |
+|---|---|---|
+| `perfect_setup` | 100.0 | 100.0 |
+| `black_multi_mice` | 81.5 | 88.4 |
+| `colorful_multi_mice` | 57.5 | 57.2 |
+| `light_dark_nest` | 97.0 | 96.7 |
+| `top_white_DSLR` | 76.4 | 97.8 |
+| `grate_brown_DSLR` | 24.4 | 78.0 |
+| Infrared video, first half (MOTA) | 40.1 | 90.9 |
+
+Mixing in the original images is our addition, not part of the paper. Without it, a model fine-tuned on one place forgot others: after 50 frames of the infrared video it found none of the three mice in the `top_white_DSLR` sample. The model is only meant for these places. It is not in the repository; create it with `python scripts/finetune_all.py`. `finetune_demo.py` and `finetune_video.py` create the single-place models.
+
 ## Live demo
 
 On Windows, double-click `run_demo.bat`. The first run installs the packages (about 3 GB), so do it once before presenting. On other systems:
@@ -128,6 +144,11 @@ The first two points apply to the short-training model only. The model trained w
 - **Learning rate:** the paper states 0.1 for fine-tuning, while the authors' code uses 0.001. We tried the paper's values (0.1, weight decay 0.01) once on the white-mouse setup: the loss became NaN at step 83. The paper-settings experiments therefore use the values from the authors' code (0.001 for both). This project uses 0.005 for pretraining and 0.0025 for fine-tuning.
 - **Released weights:** the public DAMM checkpoint has `MASK_ON: false`. It predicts boxes only, so it can be compared on box AP but not on the mask AP reported in the paper. It may have been trained on images used here for testing, so it is not evaluated on the AER set.
 - **Data:** 6 images of the AER set and 2 of `trimice_dlc` are listed in the metadata but missing from the public archive. Repeated entries are used once.
+- **Final model:** the paper trains the model for its other experiments on all 2,200 images, including validation and test. Ours use the model trained on 1,503 images, so that the 500 test images stay unseen.
+- **Not repeated:** the hyperparameter search, the curve of accuracy against training size (Fig. 1D), 50-shot tracking on all 12 videos (only the infrared video was fine-tuned, with our own split), the comparison with SuperAnimal-TopViewMouse, the behaviour experiments and the SAM annotation tool.
+- **Tracking settings:** the paper gives no values except an example of 25 frames before a lost track ends. We start a track at the first detection (usual SORT: 3), match at IoU 0.1 (usual: 0.3), and never keep more tracks than there are animals. On the first 170 frames of ten videos, the usual values changed three scores: 14.7 to 8.5 on the infrared video, 84.7 to 60.0 on the mouse operant chamber, and 74.0 to 74.6 on a home cage.
+- **Extra setup:** `pennington_maze` is in the released data but not among the paper's six public setups.
+- **Tracking numbers in the paper:** its text and Fig. 4C-D disagree for four videos (elevated plus maze 98 or 89, mouse operant chamber 89 or 98, grayscale home cage 77 or 80, RGB home cage 80 or 77). We compare with the text.
 - **Test splits:** the paper's random splits are not published (the authors' repository, its history, the dataset and their notebooks were checked), so the scores are not measured on identical images.
 
 ## Data and credits
